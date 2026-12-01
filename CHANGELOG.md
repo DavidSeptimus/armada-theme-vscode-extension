@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Armada Light: interpolation and embedded-code delimiters such as Ruby `#{}`, PowerShell `$()`, JSX `{}` and ERB `<% %>` are plain text instead of green, Go function calls and PHP function names are violet, and labels are underlined
+- Armada Light: interpolation and embedded-code delimiters such as Ruby `#{}`, PowerShell `$()`, JSX `{}` and ERB `<% %>` are plain text instead of green, Go function calls other than built-ins and PHP function names are violet, and labels a language server marks are underlined
 
 ## 2.3.0 - 2026-11-25
 
