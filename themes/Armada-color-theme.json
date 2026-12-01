@@ -1719,9 +1719,45 @@
 			}
 		},
 		{
+			"name": "code inside string interpolation",
+			"scope": [
+				"string meta.embedded.line",
+				"string meta.embedded.substatement.powershell",
+				"string meta.embedded.interpolation.cs",
+				"string meta.embedded.expression.dart",
+				"string source.groovy.embedded",
+				"string source.coffee.embedded",
+				"string meta.scope.subshell",
+				"string meta.parameter-expansion",
+				"string meta.interpolation.hcl",
+				"constant.language.symbol.interpolated meta.embedded.line",
+				"source.mdx meta.embedded.tsx"
+			],
+			"settings": {
+				"foreground": "#E0E1E4"
+			}
+		},
+		{
 			"scope": "punctuation.section.embedded.begin,punctuation.section.embedded.end",
 			"settings": {
 				"foreground": "#82D2CE"
+			}
+		},
+		{
+			"name": "interpolation delimiters IntelliJ paints plain",
+			"scope": [
+				"punctuation.section.embedded.begin.ruby",
+				"punctuation.section.embedded.end.ruby",
+				"punctuation.section.embedded.begin.elixir",
+				"punctuation.section.embedded.end.elixir",
+				"punctuation.section.embedded.end.swift",
+				"string punctuation.definition.variable.shell",
+				"string.other.begin.expression.mdx",
+				"keyword.other.interpolation.begin.hcl",
+				"keyword.other.interpolation.end.hcl"
+			],
+			"settings": {
+				"foreground": "#E0E1E4"
 			}
 		},
 		{
