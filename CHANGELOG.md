@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## 2.3.1 - 2026-12-01
+
 ### Changed
 
 - Armada Dark: code inside a string interpolation, such as Ruby `#{}`, PowerShell `$()`, shell `$()` and `${}`, Terraform `${}` and MDX `{}`, is plain text instead of the string color. The Ruby, Elixir, Terraform and MDX delimiters and a shell string's `${}` and `$()` are plain too
