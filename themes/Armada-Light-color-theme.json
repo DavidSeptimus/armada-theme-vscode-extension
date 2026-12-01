@@ -1640,6 +1640,14 @@
 			}
 		},
 		{
+			"name": "Ruby calls",
+			"scope": "meta.function-call.ruby > entity.name.function.ruby",
+			"settings": {
+				"foreground": "#090909",
+				"fontStyle": ""
+			}
+		},
+		{
 			"scope": "entity.name.type.namespace",
 			"settings": {
 				"foreground": "#1749BD"
@@ -2180,6 +2188,67 @@
 			],
 			"settings": {
 				"foreground": "#090909"
+			}
+		},
+		{
+			"name": "code inside string interpolation",
+			"scope": [
+				"string meta.embedded.line",
+				"string meta.embedded.substatement.powershell",
+				"string meta.embedded.interpolation.cs",
+				"string meta.embedded.expression.dart",
+				"string source.groovy.embedded",
+				"string source.coffee.embedded",
+				"string meta.scope.subshell",
+				"string meta.interpolation.hcl",
+				"constant.language.symbol.interpolated meta.embedded.line",
+				"source.mdx meta.embedded.tsx",
+				"constant.other.symbol meta.embedded.line",
+				"string.interpolated.backtick.shell",
+				"string meta.parameter-expansion"
+			],
+			"settings": {
+				"foreground": "#090909"
+			}
+		},
+		{
+			"name": "interpolation and substitution delimiters",
+			"scope": [
+				"meta.interpolation.hcl punctuation.section.parens",
+				"meta.interpolation.hcl punctuation.section.brackets",
+				"meta.interpolation.hcl punctuation.separator",
+				"keyword.other.interpolation.begin.hcl",
+				"keyword.other.interpolation.end.hcl",
+				"punctuation.section.embedded.begin.ruby",
+				"punctuation.section.embedded.end.ruby",
+				"punctuation.section.embedded.begin.elixir",
+				"punctuation.section.embedded.end.elixir",
+				"punctuation.section.embedded.end.swift",
+				"punctuation.definition.subshell",
+				"string.quoted.double.shell punctuation.section.bracket.curly.variable punctuation.definition.variable.shell",
+				"string punctuation.definition.variable.shell",
+				"string.other.begin.expression.mdx"
+			],
+			"settings": {
+				"foreground": "#090909"
+			}
+		},
+		{
+			"name": "shell backticks",
+			"scope": "punctuation.definition.evaluation.backticks.shell",
+			"settings": {
+				"foreground": "#5511BF"
+			}
+		},
+		{
+			"name": "shell parameter expansion in a string",
+			"scope": [
+				"string.quoted.double.shell > punctuation.definition.variable.shell",
+				"string.quoted.double.shell > meta.parameter-expansion > punctuation.definition.variable.shell",
+				"string.quoted.double.shell > meta.parameter-expansion > meta.parameter-expansion > punctuation.definition.variable.shell"
+			],
+			"settings": {
+				"foreground": "#14646E"
 			}
 		},
 		{

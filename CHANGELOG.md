@@ -4,7 +4,8 @@
 
 ### Changed
 
-- Armada Light: interpolation and embedded-code delimiters such as Ruby `#{}`, PowerShell `$()`, JSX `{}` and ERB `<% %>` are plain text instead of green, Go function calls other than built-ins and PHP function names are violet, and labels a language server marks are underlined
+- Armada Dark: code inside a string interpolation, such as Ruby `#{}`, PowerShell `$()`, shell `$()` and `${}`, Terraform `${}` and MDX `{}`, is plain text instead of the string color. The Ruby, Elixir, Terraform and MDX delimiters and a shell string's `${}` and `$()` are plain too
+- Armada Light: interpolation and embedded-code delimiters such as Ruby `#{}`, PowerShell `$()`, JSX `{}` and ERB `<% %>` are plain text instead of green, and so is the code inside an interpolation. In a double-quoted shell string the `$` of `${}` is teal, and shell backticks are violet. Ruby method calls are no longer bold. Go function calls other than built-ins and PHP function names are violet, and labels a language server marks are underlined
 
 ## 2.3.0 - 2026-11-25
 
