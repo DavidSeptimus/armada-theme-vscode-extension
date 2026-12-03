@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `LICENSE.md` uses the standard MIT License text, with its `MIT License` title and line breaks
+
 ## 2.3.1 - 2026-12-01
 
 ### Changed
