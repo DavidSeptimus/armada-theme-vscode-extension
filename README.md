@@ -83,6 +83,8 @@ Both themes turn semantic highlighting on, so languages are colored from what th
 "[typescript]": { "editor.semanticHighlighting.enabled": false }
 ```
 
+Go is colored closer to GoLand. With the [Go extension](https://marketplace.visualstudio.com/items?itemName=golang.go), gopls sends semantic tokens only when `"gopls": { "ui.semanticTokens": true }` is set; without it, Go gets the grammar colors. JetBrains' [Go by GoLand](https://marketplace.visualstudio.com/items?itemName=JetBrains.goland-server) sends no semantic tokens for Go files, so its users see the grammar colors too. To keep string escapes such as `\n` in their own color under gopls, turn off its `string` token: `"gopls": { "ui.semanticTokens": true, "ui.semanticTokenTypes": { "string": false } }`.
+
 ### Optional custom CSS
 
 VS Code's theme colors can't express two parts of the Islands look, so [custom.css](./custom.css) adds them for anyone who already uses an extension that loads custom CSS into VS Code, such as [Custom CSS and JS Loader](https://marketplace.visualstudio.com/items?itemName=be5invis.vscode-custom-css). It applies only while Armada Dark or Armada Light is the active theme, and draws both the same way, each in its own colors.
