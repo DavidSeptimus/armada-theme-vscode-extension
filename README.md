@@ -82,7 +82,7 @@ Both themes turn semantic highlighting on, so a language whose extension sends s
 |---|---|---|---|---|
 | Go | [Go](https://marketplace.visualstudio.com/items?itemName=golang.go) (`golang.go`), with gopls | `"gopls": { "ui.semanticTokens": true }` | Both | Both themes |
 | Kotlin | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) | None | Both | No record |
-| Java | `JetBrains.intellij-server` or Red Hat's `redhat.java`; the record doesn't say which | Not checked | Both | No record |
+| Java | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) and [Language Support for Java by Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.java) (`redhat.java`) | Not checked | Both | Armada Dark |
 | TypeScript, JavaScript and their React variants | VS Code's built-in TypeScript support | None | Armada Light | Yes |
 | Python | [Pylance](https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance) (`ms-python.vscode-pylance`) | Not checked | Armada Light | No |
 | Rust | [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) (`rust-lang.rust-analyzer`), by its token names | Not checked | Armada Light | No |
