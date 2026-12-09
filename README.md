@@ -80,12 +80,12 @@ Both themes turn semantic highlighting on, so a language whose extension sends s
 
 | Language | Extension | Setting needed | Themes | Checked on screen |
 |---|---|---|---|---|
-| Go | [Go](https://marketplace.visualstudio.com/items?itemName=golang.go) (`golang.go`), with gopls | `"gopls": { "ui.semanticTokens": true }` | Both | Both themes |
-| Kotlin | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) | None | Both | No record |
-| Java | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) and [Language Support for Java by Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.java) (`redhat.java`) | Not checked | Both | Armada Dark |
-| TypeScript, JavaScript and their React variants | VS Code's built-in TypeScript support | None | Armada Light | Yes |
-| Python | [Pylance](https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance) (`ms-python.vscode-pylance`) | Not checked | Armada Light | No |
-| Rust | [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) (`rust-lang.rust-analyzer`), by its token names | Not checked | Armada Light | No |
+| Go | [Go](https://marketplace.visualstudio.com/items?itemName=golang.go) (`golang.go`), with gopls | `"gopls": { "ui.semanticTokens": true }` | Both | Both |
+| Kotlin | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) | None | Both | Unknown |
+| Java | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) and [Language Support for Java by Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.java) (`redhat.java`) | None for `JetBrains.intellij-server`; not checked for `redhat.java` | Both | Armada Dark |
+| TypeScript, JavaScript and their React variants | VS Code's built-in TypeScript support | None | Armada Light | Armada Light |
+| Python | [Pylance](https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance) (`ms-python.vscode-pylance`) | Not checked | Armada Light | Neither |
+| Rust | [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) (`rust-lang.rust-analyzer`), by its token names | Not checked | Armada Light | Neither |
 
 [Go by GoLand](https://marketplace.visualstudio.com/items?itemName=JetBrains.goland-server) (`JetBrains.goland-server`) sends no semantic tokens for Go files, so Go shows the grammar colors with it.
 
