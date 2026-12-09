@@ -6,7 +6,7 @@
 
 - `LICENSE.md` uses the standard MIT License text, with its `MIT License` title and line breaks
 - Go is colored closer to GoLand. Armada Dark's grammar colors type names blue, built-in calls such as `len` teal and import aliases lime, and makes function declarations, struct fields and parameters plain, with parameters no longer italic. Armada Light's grammar colors import aliases brown and underlines labels
-- With gopls semantic tokens on, Go is colored closer to GoLand too. In both themes, type declarations and struct fields are plain, a variable or field holding a function takes the call color where it's used, and a declaration that shadows another is orange in Armada Dark and olive in Armada Light. Armada Dark also colors struct and interface references blue, built-in types, functions and constants teal, constants violet and package names lime, and makes function declarations and parameters plain, without bold or italics
+- With gopls semantic tokens on, Go is colored closer to GoLand too. In both themes, type declarations and struct fields are plain, a variable or field holding a function takes the call color where it's used, and a declaration that shadows another is orange in Armada Dark and olive in Armada Light. Armada Dark also colors struct and interface references blue, other type references such as `int` or a `type Celsius float64` teal, built-in functions and constants teal, other constants violet and package names lime, and makes function declarations and parameters plain, without bold or italics
 
 ## 2.3.1 - 2026-12-01
 
