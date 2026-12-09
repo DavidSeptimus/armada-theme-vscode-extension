@@ -2192,12 +2192,12 @@
 			}
 		},
 		{
-			"name": "Go Type Declaration",
+			"name": "Go Type Name",
 			"scope": [
 				"entity.name.type.go"
 			],
 			"settings": {
-				"foreground": "#E0E1E4"
+				"foreground": "#87C3FF"
 			}
 		},
 		{
@@ -2207,6 +2207,53 @@
 			],
 			"settings": {
 				"foreground": "#E09B70"
+			}
+		},
+		{
+			"name": "Go Function Declaration",
+			"scope": [
+				"entity.name.function.go"
+			],
+			"settings": {
+				"foreground": "#E0E1E4",
+				"fontStyle": ""
+			}
+		},
+		{
+			"name": "Go Built-in Function Call",
+			"scope": [
+				"entity.name.function.support.builtin.go"
+			],
+			"settings": {
+				"foreground": "#82D2CE"
+			}
+		},
+		{
+			"name": "Go Struct Field",
+			"scope": [
+				"variable.other.property.go"
+			],
+			"settings": {
+				"foreground": "#E0E1E4"
+			}
+		},
+		{
+			"name": "Go Import Alias",
+			"scope": [
+				"variable.other.import.go"
+			],
+			"settings": {
+				"foreground": "#A8CC7C"
+			}
+		},
+		{
+			"name": "Go Parameter",
+			"scope": [
+				"variable.parameter.go"
+			],
+			"settings": {
+				"foreground": "#E0E1E4",
+				"fontStyle": ""
 			}
 		},
 		{
@@ -3143,6 +3190,42 @@
 		},
 		"*.deprecated:kotlin": {
 			"strikethrough": true
-		}
+		},
+		"namespace:go": "#A8CC7C",
+		"type:go": "#82D2CE",
+		"type.struct:go": "#87C3FF",
+		"type.interface:go": "#87C3FF",
+		"type.defaultLibrary:go": "#82D2CE",
+		"type.defaultLibrary.interface:go": "#82D2CE",
+		"type.definition:go": "#E0E1E4",
+		"type.definition.struct:go": "#E0E1E4",
+		"type.definition.interface:go": "#E0E1E4",
+		"function:go": "#EBC88D",
+		"method:go": "#EBC88D",
+		"function.defaultLibrary:go": "#82D2CE",
+		"function.definition:go": {
+			"foreground": "#E0E1E4",
+			"bold": false
+		},
+		"method.definition:go": {
+			"foreground": "#E0E1E4",
+			"bold": false
+		},
+		"variable.signature:go": "#EBC88D",
+		"parameter.signature:go": "#EBC88D",
+		"property.signature:go": "#EBC88D",
+		"variable.definition.signature:go": "#E0E1E4",
+		"parameter.definition.signature:go": "#E0E1E4",
+		"property.definition.signature:go": "#E0E1E4",
+		"variable.readonly:go": "#AF9CFF",
+		"variable.readonly.defaultLibrary:go": "#82D2CE",
+		"variable:go": "#E0E1E4",
+		"parameter:go": {
+			"foreground": "#E0E1E4",
+			"italic": false
+		},
+		"property:go": "#E0E1E4",
+		"variable.shadowing:go": "#E09B70",
+		"parameter.shadowing:go": "#E09B70"
 	}
 }
