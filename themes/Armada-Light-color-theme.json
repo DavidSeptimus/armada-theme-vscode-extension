@@ -2813,6 +2813,52 @@
 			}
 		},
 		{
+			"name": "Python and Rust scopes in the text color",
+			"scope": [
+				"variable.parameter.function.language.special.cls.python",
+				"variable.parameter.function.language.python",
+				"meta.function.decorator.python meta.function-call.arguments.python",
+				"entity.name.function.macro.rust",
+				"entity.name.function.macro.rules.rust",
+				"punctuation.definition.lifetime.rust"
+			],
+			"settings": {
+				"foreground": "#090909"
+			}
+		},
+		{
+			"name": "Python built-in functions, as before",
+			"scope": "support.function.builtin.python",
+			"settings": {
+				"foreground": "#5511BF"
+			}
+		},
+		{
+			"name": "Python and Rust scopes in teal, as before",
+			"scope": [
+				"meta.function.decorator.python support.type.python",
+				"storage.type.numeric.rust",
+				"storage.type.primitive.rust",
+				"constant.other.caps.rust"
+			],
+			"settings": {
+				"foreground": "#14646E"
+			}
+		},
+		{
+			"name": "Rust scopes in blue, as before",
+			"scope": [
+				"entity.name.type.macro.rust",
+				"entity.name.type.lifetime.rust",
+				"entity.name.namespace.rust",
+				"entity.name.type.option.rust",
+				"entity.name.type.result.rust"
+			],
+			"settings": {
+				"foreground": "#1749BD"
+			}
+		},
+		{
 			"scope": "support.type.prelude.elm",
 			"settings": {
 				"foreground": "#14646E"
