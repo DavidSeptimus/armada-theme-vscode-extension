@@ -2770,7 +2770,7 @@
 			}
 		},
 		{
-			"name": "Go Type Declaration",
+			"name": "Go Type Name",
 			"scope": "entity.name.type.go",
 			"settings": {
 				"foreground": "#1749BD"
@@ -2779,6 +2779,35 @@
 		{
 			"name": "Go Shadowed Variable",
 			"scope": "variable.other.shadowed.go",
+			"settings": {
+				"foreground": "#090909"
+			}
+		},
+		{
+			"name": "Go Import Alias",
+			"scope": "variable.other.import.go",
+			"settings": {
+				"foreground": "#664229"
+			}
+		},
+		{
+			"name": "Go Label",
+			"scope": "variable.other.label.go",
+			"settings": {
+				"foreground": "#090909",
+				"fontStyle": "underline"
+			}
+		},
+		{
+			"name": "Go Struct Field",
+			"scope": "variable.other.property.go",
+			"settings": {
+				"foreground": "#A31D8D"
+			}
+		},
+		{
+			"name": "Go Parameter",
+			"scope": "variable.parameter.go",
 			"settings": {
 				"foreground": "#090909"
 			}
@@ -4149,6 +4178,66 @@
 		"method.definition:go": {
 			"foreground": "#090909",
 			"bold": true,
+			"italic": false
+		},
+		"type.definition:go": {
+			"foreground": "#090909",
+			"bold": false,
+			"italic": false
+		},
+		"variable.signature:go": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": false
+		},
+		"parameter.signature:go": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": false
+		},
+		"property.signature:go": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": false
+		},
+		"variable.definition.signature:go": {
+			"foreground": "#090909",
+			"bold": false,
+			"italic": false
+		},
+		"parameter.definition.signature:go": {
+			"foreground": "#090909",
+			"bold": false,
+			"italic": false
+		},
+		"property.definition.signature:go": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": false
+		},
+		"property:go": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": false
+		},
+		"variable.shadowing:go": {
+			"foreground": "#616605",
+			"bold": false,
+			"italic": false
+		},
+		"parameter.shadowing:go": {
+			"foreground": "#616605",
+			"bold": false,
+			"italic": false
+		},
+		"variable.definition.signature.shadowing:go": {
+			"foreground": "#616605",
+			"bold": false,
+			"italic": false
+		},
+		"parameter.definition.signature.shadowing:go": {
+			"foreground": "#616605",
+			"bold": false,
 			"italic": false
 		},
 		"macro:rust": {

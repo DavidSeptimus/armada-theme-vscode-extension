@@ -76,7 +76,24 @@ With VS Code's modern UI, set the editor tabs to pills to get tabs like the ones
 
 ### Semantic highlighting
 
-Both themes turn semantic highlighting on, so languages are colored from what their language server knows about the code. Java and Kotlin, with JetBrains' [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server), are colored to match Armada for JetBrains IDEs. To go back to grammar-only colors, for every language or one:
+Both themes turn semantic highlighting on, so a language whose extension sends semantic tokens is colored from what its language server knows about the code, as Armada for JetBrains IDEs colors it. These languages have rules of their own, written for the tokens of the extension named:
+
+| Language | Extension | Setting needed | Themes | Checked on screen |
+|---|---|---|---|---|
+| Go | [Go](https://marketplace.visualstudio.com/items?itemName=golang.go) (`golang.go`), with gopls | `"gopls": { "ui.semanticTokens": true }` | Both | Both |
+| Kotlin | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) | None | Both | Unknown |
+| Java | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) and [Language Support for Java by Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.java) (`redhat.java`) | None for `JetBrains.intellij-server`; not checked for `redhat.java` | Both | Armada Dark |
+| TypeScript, JavaScript and their React variants | VS Code's built-in TypeScript support | None | Armada Light | Armada Light |
+| Python | [Pylance](https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance) (`ms-python.vscode-pylance`) | Not checked | Armada Light | Neither |
+| Rust | [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) (`rust-lang.rust-analyzer`), by its token names | Not checked | Armada Light | Neither |
+
+[Go by GoLand](https://marketplace.visualstudio.com/items?itemName=JetBrains.goland-server) (`JetBrains.goland-server`) sends no semantic tokens for Go files, so Go shows the grammar colors with it.
+
+Rules without a language apply to every language. Armada Light's cover types, functions, variables, parameters, properties, enum members, namespaces, labels, decorators and deprecated code. Armada Dark's cover only type parameters (light blue), decorators (green) and read-only variables (plain). VS Code colors any other token from the grammar scope it maps the token to.
+
+With gopls, turn off its `string` token to keep string escapes such as `\n` in their own color: `"gopls": { "ui.semanticTokens": true, "ui.semanticTokenTypes": { "string": false } }`.
+
+To go back to grammar-only colors, for every language or one:
 
 ```json
 "editor.semanticHighlighting.enabled": false,
