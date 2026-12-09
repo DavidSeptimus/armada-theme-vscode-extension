@@ -2234,7 +2234,7 @@
 				"variable.other.property.go"
 			],
 			"settings": {
-				"foreground": "#E0E1E4"
+				"foreground": "#AF9CFF"
 			}
 		},
 		{
@@ -3216,7 +3216,7 @@
 		"property.signature:go": "#EBC88D",
 		"variable.definition.signature:go": "#E0E1E4",
 		"parameter.definition.signature:go": "#E0E1E4",
-		"property.definition.signature:go": "#E0E1E4",
+		"property.definition.signature:go": "#AF9CFF",
 		"variable.readonly:go": "#AF9CFF",
 		"variable.readonly.defaultLibrary:go": "#82D2CE",
 		"variable:go": "#E0E1E4",
@@ -3224,8 +3224,10 @@
 			"foreground": "#E0E1E4",
 			"italic": false
 		},
-		"property:go": "#E0E1E4",
+		"property:go": "#AF9CFF",
 		"variable.shadowing:go": "#E09B70",
-		"parameter.shadowing:go": "#E09B70"
+		"parameter.shadowing:go": "#E09B70",
+		"variable.definition.signature.shadowing:go": "#E09B70",
+		"parameter.definition.signature.shadowing:go": "#E09B70"
 	}
 }

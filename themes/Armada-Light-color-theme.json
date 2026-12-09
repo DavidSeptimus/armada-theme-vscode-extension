@@ -2802,7 +2802,7 @@
 			"name": "Go Struct Field",
 			"scope": "variable.other.property.go",
 			"settings": {
-				"foreground": "#090909"
+				"foreground": "#A31D8D"
 			}
 		},
 		{
@@ -4211,12 +4211,12 @@
 			"italic": false
 		},
 		"property.definition.signature:go": {
-			"foreground": "#090909",
+			"foreground": "#A31D8D",
 			"bold": false,
 			"italic": false
 		},
 		"property:go": {
-			"foreground": "#090909",
+			"foreground": "#A31D8D",
 			"bold": false,
 			"italic": false
 		},
@@ -4226,6 +4226,16 @@
 			"italic": false
 		},
 		"parameter.shadowing:go": {
+			"foreground": "#616605",
+			"bold": false,
+			"italic": false
+		},
+		"variable.definition.signature.shadowing:go": {
+			"foreground": "#616605",
+			"bold": false,
+			"italic": false
+		},
+		"parameter.definition.signature.shadowing:go": {
 			"foreground": "#616605",
 			"bold": false,
 			"italic": false
