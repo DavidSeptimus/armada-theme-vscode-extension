@@ -12,6 +12,7 @@
 - Armada Dark's grammar colors Python, Rust and JavaScript/TypeScript parameters as its semantic tokens do, so they look the same with semantic highlighting off
 - Armada Light's grammar gives most Python, Rust and Go code the colors of its semantic rules, and colors inherited classes blue in TypeScript, JavaScript, Java and Python. With semantic highlighting on, Python keyword arguments are brown and built-in names such as `__name__` teal, and Rust lifetimes are olive, const parameters pink and italic and `Self` teal (the grammar colors `Self` like `self`). JavaScript and TypeScript in HTML, Vue and Svelte files take the colors they have in their own files
 - In both themes, a Python method named like a built-in function, such as `def format`, is colored as a declaration with semantic highlighting off too
+- Armada Dark colors the `meta` of `import.meta` and the `target` of `new.target` violet in TypeScript and JavaScript, as a field. Armada Light keeps them pink
 
 ## 2.3.1 - 2026-12-01
 
