@@ -7,7 +7,8 @@
     "vscode": "^1.104.0"
   },
   "scripts": {
-    "build:theme": "node --experimental-strip-types scripts/build-theme.mjs"
+    "build:theme": "node --experimental-strip-types scripts/build-theme.mjs",
+    "test": "node --test \"scripts/*.test.mjs\""
   },
   "categories": [
     "Themes"

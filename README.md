@@ -116,3 +116,12 @@ Custom CSS patches VS Code's own files: VS Code reports the installation as unsu
 
 - [JetBrains IDEs](https://plugins.jetbrains.com/plugin/26844-armada-theme)
 - [Tachi Code](https://tachicode.com)
+
+### Releasing
+
+Releases are made by the [Release workflow](./.github/workflows/release.yml), run by hand on `master` from the Actions tab. Pick a `patch`, `minor` or `major` bump. With **dry run** on, the default, the run only packages the .vsix and uploads it with the release notes as workflow artifacts. With it off, the run turns `## [Unreleased]` in `CHANGELOG.md` into the new version's section, publishes the .vsix to the VS Code Marketplace and Open VSX, pushes the version bump and changelog to `master` with a `vX.Y.Z` tag, and creates the GitHub release. The workflow's header explains how to recover from a failed run.
+
+It needs two repository secrets:
+
+- `VSCE_PAT`: an Azure DevOps personal access token with the **Marketplace > Manage** scope and **All accessible organizations**, from the account that manages the DavidSeptimus publisher.
+- `OVSX_PAT`: an [Open VSX access token](https://open-vsx.org/user-settings/tokens) from an account that can publish to the DavidSeptimus namespace.
