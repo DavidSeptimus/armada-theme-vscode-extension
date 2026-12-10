@@ -3,11 +3,12 @@
 # A run has three jobs:
 #   prepare  Picks the next version from package.json and the bump input, renames CHANGELOG.md's
 #            "## [Unreleased]" heading to "## X.Y.Z - YYYY-MM-DD" (UTC date) and sets package.json's
-#            version (scripts/release-prepare.mjs). Packages armada-theme-X.Y.Z.vsix with vsce and
-#            checks that it holds the new package.json and CHANGELOG.md. Uploads the .vsix, the
-#            release notes (the section's body), package.json and CHANGELOG.md as the "release"
-#            artifact. A dry run, the default, stops here: it publishes, pushes and tags nothing, so it
-#            can run on any branch. A real release runs on master only.
+#            version (scripts/release-prepare.mjs). Stops if a store already has X.Y.Z. Packages
+#            armada-theme-X.Y.Z.vsix with vsce and checks that it holds the new package.json and
+#            CHANGELOG.md. Uploads the .vsix, the release notes (the section's body), package.json
+#            and CHANGELOG.md as the "release" artifact. A dry run, the default, stops here: it
+#            publishes, pushes and tags nothing, so it can run on any branch. A real release runs on
+#            master only.
 #   publish  Checks that both tokens can publish, checks that master hasn't moved since prepare
 #            checked it out, and publishes that .vsix to the VS Code Marketplace and to Open VSX. A
 #            store that already lists X.Y.Z is skipped.
@@ -26,7 +27,8 @@
 # Recovery. Nothing before the first store upload changes anything outside the run: fix the cause
 # and run the workflow again. After a store upload, use "Re-run failed jobs" on the same run where
 # possible. It keeps the run's inputs and the prepared .vsix, notes and files, so every store and the
-# GitHub release get the same package. "Re-run all jobs" packages again and stops once the tag exists.
+# GitHub release get the same package. "Re-run all jobs" packages again, so it stops once a store has
+# the version.
 #   - prepare fails, or a token is missing or can't publish: nothing was published. Fix, run again.
 #   - master moved between checkout and publishing: nothing was published. Run again; the new run
 #     prepares from the new master.
@@ -146,7 +148,17 @@ jobs:
           mkdir -p "$RELEASE_DIR"
           VERSION="$(node scripts/release-prepare.mjs --bump "$BUMP" --notes-out "$RELEASE_DIR/notes.md")"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          npx --yes "@vscode/vsce@$VSCE_VERSION" package --no-dependencies --out "$RELEASE_DIR/$EXTENSION-$VERSION.vsix"
+          # A store that has this version got it from an earlier run that didn't finish. Packaging
+          # again could put a different package under the same version, so finish that run instead.
+          for STORE in marketplace openvsx; do
+            if [ "$(scripts/release-store-has.sh "$STORE" "$VERSION")" = "yes" ]; then
+              echo "::error::$VERSION is already on $STORE, from a release that didn't finish. Use Re-run failed jobs on that run, or run with version $VERSION. See the recovery notes in .github/workflows/release.yml."
+              exit 1
+            fi
+          done
+          # No issue linking, so the packaged CHANGELOG.md stays byte for byte the one committed
+          npx --yes "@vscode/vsce@$VSCE_VERSION" package --no-dependencies --no-gitHubIssueLinking \
+            --out "$RELEASE_DIR/$EXTENSION-$VERSION.vsix"
 
       # Finishing a published release: take its .vsix and notes from a store
       - name: Fetch the published release
@@ -158,21 +170,16 @@ jobs:
           mkdir -p "$RELEASE_DIR"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           VSIX="$RELEASE_DIR/$EXTENSION-$VERSION.vsix"
-          STATUS="$(curl -sS -o "$RUNNER_TEMP/ovsx.json" -w '%{http_code}' "https://open-vsx.org/api/$PUBLISHER/$EXTENSION/$VERSION")"
-          if [ "$STATUS" = "200" ]; then
+          if [ "$(scripts/release-store-has.sh openvsx "$VERSION")" = "yes" ]; then
             echo "Downloading $VERSION from Open VSX"
-            curl -fsSL -o "$VSIX" "$(jq -r .files.download "$RUNNER_TEMP/ovsx.json")"
-          elif [ "$STATUS" = "404" ]; then
-            VERSIONS="$(npx --yes "@vscode/vsce@$VSCE_VERSION" show "$PUBLISHER.$EXTENSION" --json | jq -r '.versions[].version')"
-            if ! grep -qxF "$VERSION" <<< "$VERSIONS"; then
-              echo "::error::$VERSION is on neither store. Run a normal release (empty version) instead."
-              exit 1
-            fi
+            curl -fsSL -o "$VSIX" \
+              "https://open-vsx.org/api/$PUBLISHER/$EXTENSION/$VERSION/file/$PUBLISHER.$EXTENSION-$VERSION.vsix"
+          elif [ "$(scripts/release-store-has.sh marketplace "$VERSION")" = "yes" ]; then
             echo "Downloading $VERSION from the VS Code Marketplace"
             curl -fsSL --compressed -o "$VSIX" \
               "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/$PUBLISHER/vsextensions/$EXTENSION/$VERSION/vspackage"
           else
-            echo "::error::Open VSX answered HTTP $STATUS for $VERSION"
+            echo "::error::$VERSION is on neither store. Run a normal release (empty version) instead."
             exit 1
           fi
 
@@ -208,8 +215,15 @@ jobs:
             exit 1
           fi
           if [ "$RECOVERY" != "true" ]; then
-            unzip -p "$VSIX" extension/package.json | cmp - package.json
-            cmp "$RUNNER_TEMP/packaged-CHANGELOG.md" CHANGELOG.md
+            if ! unzip -p "$VSIX" extension/package.json | cmp - package.json; then
+              echo "::error::The package's package.json differs from the prepared one"
+              exit 1
+            fi
+            if ! cmp "$RUNNER_TEMP/packaged-CHANGELOG.md" CHANGELOG.md; then
+              diff "$RUNNER_TEMP/packaged-CHANGELOG.md" CHANGELOG.md || true
+              echo "::error::vsce changed CHANGELOG.md while packaging, most likely by rewriting a relative link. Use absolute links in CHANGELOG.md: the notes become the GitHub release's text, where relative links break too."
+              exit 1
+            fi
           fi
 
       - name: Record the release
@@ -242,6 +256,13 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
+      # For scripts/release-store-has.sh
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.base_sha }}
+          persist-credentials: false
+
       - name: Download the release artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -273,34 +294,28 @@ jobs:
             exit 1
           fi
 
+      # Each store is skipped when it has the version already, so a rerun only publishes where the
+      # last attempt didn't. --skip-duplicate covers a store whose listing hasn't caught up yet.
       - name: Publish to the VS Code Marketplace
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
-          VERSIONS="$(npx --yes "@vscode/vsce@$VSCE_VERSION" show "$PUBLISHER.$EXTENSION" --json | jq -r '.versions[].version')"
-          if grep -qxF "$VERSION" <<< "$VERSIONS"; then
+          if [ "$(scripts/release-store-has.sh marketplace "$VERSION")" = "yes" ]; then
             echo "$VERSION is already on the VS Code Marketplace; skipping."
             exit 0
           fi
-          npx --yes "@vscode/vsce@$VSCE_VERSION" publish --packagePath "$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
+          npx --yes "@vscode/vsce@$VSCE_VERSION" publish --skip-duplicate \
+            --packagePath "$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
 
       - name: Publish to Open VSX
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
-          STATUS="$(curl -sS -o /dev/null -w '%{http_code}' "https://open-vsx.org/api/$PUBLISHER/$EXTENSION/$VERSION")"
-          case "$STATUS" in
-            200)
-              echo "$VERSION is already on Open VSX; skipping."
-              exit 0
-              ;;
-            404) ;;
-            *)
-              echo "::error::Open VSX answered HTTP $STATUS for $VERSION"
-              exit 1
-              ;;
-          esac
-          npx --yes "ovsx@$OVSX_VERSION" publish "$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
+          if [ "$(scripts/release-store-has.sh openvsx "$VERSION")" = "yes" ]; then
+            echo "$VERSION is already on Open VSX; skipping."
+            exit 0
+          fi
+          npx --yes "ovsx@$OVSX_VERSION" publish --skip-duplicate "$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
 
   release:
     needs: [prepare, publish]

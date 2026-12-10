@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -169,14 +169,18 @@ test("a released section can be read back with its date", () => {
   assert.throws(() => extractSection(RELEASED, "2.3.1"), /no "## 2\.3\.1 - YYYY-MM-DD" section/);
 });
 
-// The CLI against a scratch repository whose origin is a local bare repository.
-function scratchRepo() {
+// The CLI against a scratch repository whose origin is a local bare repository. Git ignores the
+// user's and the system's config, so signing or hooks set there don't reach the scratch commits.
+const GIT_ENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+
+function scratchRepo(t) {
   const dir = mkdtempSync(join(tmpdir(), "release-prepare-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   const origin = join(dir, "origin.git");
   const work = join(dir, "work");
-  const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" });
-  git(dir, "init", "--quiet", "--bare", origin);
-  git(dir, "init", "--quiet", work);
+  const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", env: GIT_ENV });
+  git(dir, "init", "--quiet", "--initial-branch=master", "--bare", origin);
+  git(dir, "init", "--quiet", "--initial-branch=master", work);
   git(work, "remote", "add", "origin", origin);
   writeFileSync(join(work, "package.json"), PACKAGE_JSON);
   writeFileSync(join(work, "CHANGELOG.md"), CHANGELOG);
@@ -187,11 +191,11 @@ function scratchRepo() {
 }
 
 function run(cwd, ...args) {
-  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
+  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8", env: GIT_ENV });
 }
 
-test("the CLI writes the files and notes and prints the version", () => {
-  const { work } = scratchRepo();
+test("the CLI writes the files and notes and prints the version", (t) => {
+  const { work } = scratchRepo(t);
   const result = run(work, "--bump", "patch", "--notes-out", "notes.md");
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, "2.3.2\n");
@@ -200,8 +204,8 @@ test("the CLI writes the files and notes and prints the version", () => {
   assert.equal(JSON.parse(readFileSync(join(work, "package.json"), "utf8")).version, "2.3.2");
 });
 
-test("the CLI refuses a tag that exists on origin and leaves the files alone", () => {
-  const { work, git } = scratchRepo();
+test("the CLI refuses a tag that exists on origin and leaves the files alone", (t) => {
+  const { work, git } = scratchRepo(t);
   git(work, "tag", "v2.4.0");
   git(work, "push", "--quiet", "origin", "v2.4.0");
   const result = run(work, "--bump", "minor", "--notes-out", "notes.md");
@@ -211,8 +215,8 @@ test("the CLI refuses a tag that exists on origin and leaves the files alone", (
   assert.equal(readFileSync(join(work, "package.json"), "utf8"), PACKAGE_JSON);
 });
 
-test("the CLI finishes a published release from its extracted notes", () => {
-  const { work } = scratchRepo();
+test("the CLI finishes a published release from its extracted notes", (t) => {
+  const { work } = scratchRepo(t);
   writeFileSync(join(work, "published-CHANGELOG.md"), RELEASED);
   const extracted = run(work, "--extract", "2.3.2", "--changelog", "published-CHANGELOG.md", "--notes-out", "published.md");
   assert.equal(extracted.status, 0, extracted.stderr);
