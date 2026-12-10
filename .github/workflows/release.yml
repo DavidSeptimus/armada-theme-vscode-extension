@@ -9,32 +9,44 @@
 #            and CHANGELOG.md as the "release" artifact. A dry run, the default, stops here: it
 #            publishes, pushes and tags nothing, so it can run on any branch. A real release runs on
 #            master only.
-#   publish  Checks that both tokens can publish, and that master hasn't moved since prepare
-#            checked it out and has no protection that would reject the release push. Publishes
-#            that .vsix to the VS Code Marketplace and to Open VSX. A store that already lists X.Y.Z
-#            is skipped.
+#   publish  Runs in the "release" environment. Checks that master hasn't moved since prepare
+#            checked it out and has no protection that would reject the release push, then
+#            publishes that .vsix to the VS Code Marketplace and to Open VSX by trusted publishing:
+#            each CLI trades a GitHub OIDC token for a short-lived store credential, so no store
+#            token is stored anywhere. A store that already lists X.Y.Z is skipped.
 #   release  Commits package.json and CHANGELOG.md as "Release vX.Y.Z" on the commit prepare used,
 #            pushes it to master together with the tag vX.Y.Z, and creates the GitHub release vX.Y.Z
 #            from the tag, with the notes and the .vsix.
 #
-# Secrets (Settings > Secrets and variables > Actions > New repository secret):
-#   VSCE_PAT  For the VS Code Marketplace. An Azure DevOps personal access token: sign in at
-#             https://dev.azure.com with the account that manages the DavidSeptimus publisher, then
-#             User settings > Personal access tokens > New Token, Organization "All accessible
-#             organizations", Scopes "Custom defined" > Marketplace > Manage.
-#   OVSX_PAT  For Open VSX. An access token from https://open-vsx.org/user-settings/tokens, made by an
-#             account that can publish to the DavidSeptimus namespace.
+# One-time setup. There are no secrets: both stores trust this workflow through a trusted
+# publishing policy, which names owner DavidSeptimus, repository armada-theme-vscode-extension,
+# workflow release.yml and environment release.
+#   VS Code Marketplace  https://marketplace.visualstudio.com/manage, open the DavidSeptimus
+#                        publisher, then Trusted Publishing > Create, with those four values.
+#   Open VSX             https://open-vsx.org, Settings > Trusted Publishers, namespace
+#                        DavidSeptimus, with the same four values.
+#   GitHub               The "release" environment exists already, with deployments allowed from the
+#                        master branch only. Keep it that way.
+# Neither store's policy names a branch, so the environment is what keeps a publish to master: only
+# a job running in "release" gets an OIDC token the policies accept, and GitHub only lets a run on
+# master into it. Don't set a VSCE_PAT or OVSX_PAT secret: ovsx publishes with a token in place of
+# trusted publishing whenever it finds one.
 #
 # Recovery. Nothing before the first store upload changes anything outside the run: fix the cause
 # and run the workflow again. After a store upload, use "Re-run failed jobs" on the same run where
 # possible. It keeps the run's inputs and the prepared .vsix, notes and files, so every store and the
 # GitHub release get the same package. "Re-run all jobs" packages again, so it stops once a store has
 # the version.
-#   - prepare fails, a token is missing or can't publish, or master gained protection that would
-#     reject the release push: nothing was published. Fix, run again.
+#   - prepare fails, or master gained protection that would reject the release push: nothing was
+#     published. Fix, run again.
+#   - a store refuses the OIDC exchange (its trusted publishing policy is missing or doesn't match):
+#     neither CLI can test the exchange without publishing, so this shows up in that store's publish
+#     step. If it's the Marketplace, nothing was published; if it's Open VSX, the Marketplace may
+#     already have X.Y.Z. Either way, fix the policy and Re-run failed jobs: the rerun gets new OIDC
+#     tokens, skips a store that has X.Y.Z, and publishes to the other.
 #   - master moved between checkout and publishing: nothing was published. Run again; the new run
 #     prepares from the new master.
-#   - one store fails after the other published X.Y.Z: Re-run failed jobs. The store that has X.Y.Z
+#   - one store fails for another reason after the other published X.Y.Z: Re-run failed jobs. The store that has X.Y.Z
 #     skips itself and the other gets the same .vsix. If master has moved since, the rerun stops
 #     before publishing; finish with the version input.
 #   - the push fails after publishing: Re-run failed jobs. The release commit is made again on the
@@ -92,8 +104,8 @@ env:
   PUBLISHER: DavidSeptimus
   EXTENSION: armada-theme
   NODE_VERSION: 24.22.3
-  VSCE_VERSION: 4.1.1
-  OVSX_VERSION: 1.4.0
+  VSCE_VERSION: 4.1.1 # --oidc since 4.1.0
+  OVSX_VERSION: 1.4.0 # --trusted-publishing since 1.2.0
 
 jobs:
   prepare:
@@ -102,13 +114,11 @@ jobs:
       version: ${{ steps.check.outputs.version }}
       base_sha: ${{ steps.check.outputs.base_sha }}
     steps:
-      # Fail before any work if a real release isn't on master or a secret it needs is missing
+      # Fail before any work if a real release isn't on master
       - name: Check the run
         env:
           DRY_RUN: ${{ inputs.dry_run }}
           VERSION_INPUT: ${{ inputs.version }}
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
           if [ -n "$VERSION_INPUT" ] && ! [[ "$VERSION_INPUT" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "::error::version must be X.Y.Z, not '$VERSION_INPUT'"
@@ -119,13 +129,6 @@ jobs:
           fi
           if [ "$GITHUB_REF" != "refs/heads/master" ]; then
             echo "::error::A release runs on master only; this run is on $GITHUB_REF. Dry runs can run on any branch."
-            exit 1
-          fi
-          MISSING=""
-          [ -n "$VSCE_PAT" ] || MISSING="$MISSING VSCE_PAT"
-          [ -n "$OVSX_PAT" ] || MISSING="$MISSING OVSX_PAT"
-          if [ -n "$MISSING" ]; then
-            echo "::error::Missing repository secrets:$MISSING. See the header of .github/workflows/release.yml for how to create them."
             exit 1
           fi
 
@@ -259,6 +262,11 @@ jobs:
     needs: prepare
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-24.04
+    # The stores' trusted publishing policies name this environment, which only master may use
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
@@ -279,15 +287,6 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ env.NODE_VERSION }}
-
-      # Both tokens are checked before either store gets the package
-      - name: Check the tokens
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: |
-          npx --yes "@vscode/vsce@$VSCE_VERSION" verify-pat "$PUBLISHER"
-          npx --yes "ovsx@$OVSX_VERSION" verify-pat "$PUBLISHER"
 
       # The release job pushes straight to master after both stores have the package, so anything
       # that would reject that push fails here instead, before publishing
@@ -311,28 +310,29 @@ jobs:
 
       # Each store is skipped when it has the version already, so a rerun only publishes where the
       # last attempt didn't. --skip-duplicate covers a store whose listing hasn't caught up yet.
+      # Each CLI requests its own GitHub OIDC token while it publishes and exchanges it right away.
+      # Nothing is fetched ahead of time or passed between steps, so every attempt, including Re-run
+      # failed jobs, gets fresh tokens, and the Marketplace's 15-minute credential starts just before
+      # its upload. Neither CLI can test the exchange without publishing; see the recovery notes.
       - name: Publish to the VS Code Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
           HAS="$(scripts/release-store-has.sh marketplace "$VERSION")"
           if [ "$HAS" = "yes" ]; then
             echo "$VERSION is already on the VS Code Marketplace; skipping."
             exit 0
           fi
-          npx --yes "@vscode/vsce@$VSCE_VERSION" publish --skip-duplicate \
+          npx --yes "@vscode/vsce@$VSCE_VERSION" publish --oidc --skip-duplicate \
             --packagePath "$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
 
       - name: Publish to Open VSX
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
           HAS="$(scripts/release-store-has.sh openvsx "$VERSION")"
           if [ "$HAS" = "yes" ]; then
             echo "$VERSION is already on Open VSX; skipping."
             exit 0
           fi
-          npx --yes "ovsx@$OVSX_VERSION" publish --skip-duplicate "$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
+          npx --yes "ovsx@$OVSX_VERSION" publish --trusted-publishing --skip-duplicate \
+            "$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
 
   release:
     needs: [prepare, publish]
