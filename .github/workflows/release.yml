@@ -92,8 +92,10 @@ on:
 permissions:
   contents: read
 
+# One real release at a time. A group holds one running and one pending run, and a newer pending run
+# replaces the older one, so dry runs get groups of their own and can't push out a queued release.
 concurrency:
-  group: release
+  group: ${{ inputs.dry_run && format('release-dry-run-{0}', github.ref) || 'release' }}
   cancel-in-progress: false
 
 defaults:
@@ -300,11 +302,24 @@ jobs:
             echo "::error::master moved from $BASE_SHA to $MASTER after this run checked it out; nothing was published. See the recovery notes in .github/workflows/release.yml."
             exit 1
           fi
+          # Classic protection's settings need an admin token to read, so any protection on master
+          # stops the run here rather than risk a rejected push after publishing
           PROTECTED="$(gh api "repos/$GITHUB_REPOSITORY/branches/master" --jq .protected)"
+          if [ "$PROTECTED" != "false" ]; then
+            echo "::error::master has branch protection, which may reject the release commit pushed by github-actions[bot]; nothing was published. Remove it and run again."
+            exit 1
+          fi
           BLOCKING_RULES="$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/master" \
             --jq '[.[].type | select(IN("pull_request", "required_status_checks", "required_signatures", "required_deployments", "update"))] | join(", ")')"
-          if [ "$PROTECTED" != "false" ] || [ -n "$BLOCKING_RULES" ]; then
-            echo "::error::master has branch protection or rules ($BLOCKING_RULES) that would reject the release commit pushed by github-actions[bot]; nothing was published. Lift them, or let the release job's push through, and run again."
+          if [ -n "$BLOCKING_RULES" ]; then
+            echo "::error::master has ruleset rules ($BLOCKING_RULES) that would reject the release commit pushed by github-actions[bot]; nothing was published. Lift them and run again."
+            exit 1
+          fi
+          # The tag goes out in the same push, so an active tag ruleset could reject it too
+          TAG_RULESETS="$(gh api "repos/$GITHUB_REPOSITORY/rulesets?includes_parents=true" \
+            --jq '[.[] | select(.target == "tag" and .enforcement == "active") | .name] | join(", ")')"
+          if [ -n "$TAG_RULESETS" ]; then
+            echo "::error::Active tag rulesets ($TAG_RULESETS) may reject the tag v$VERSION pushed by github-actions[bot]; nothing was published. Lift them or exempt the tag, and run again."
             exit 1
           fi
 

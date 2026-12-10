@@ -68,9 +68,10 @@ function findSection(lines, heading) {
   return { start, end, body: trimLines(lines.slice(start + 1, end)) };
 }
 
-// A section counts as empty when it holds nothing but blank lines and subheadings.
+// A section counts as empty when it holds nothing but blank lines, subheadings and HTML comments.
 function hasEntries(body) {
-  return body.split("\n").some((line) => line.trim() !== "" && !/^#{3,} /.test(line));
+  const text = body.replace(/<!--[\s\S]*?-->/g, "");
+  return text.split("\n").some((line) => line.trim() !== "" && !/^#{3,} /.test(line));
 }
 
 export function finalizeChangelog(changelog, version, date) {

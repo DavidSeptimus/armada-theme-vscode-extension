@@ -133,6 +133,8 @@ test("an empty Unreleased section fails, even with subheadings", () => {
   const headingsOnly = "# Change Log\n\n## [Unreleased]\n\n### Changed\n\n### Fixed\n\n## 2.3.0 - 2026-11-25\n";
   assert.throws(() => prepare({ changelog: empty }), /has no entries/);
   assert.throws(() => prepare({ changelog: headingsOnly }), /has no entries/);
+  const commentOnly = "# Change Log\n\n## [Unreleased]\n\n### Changed\n\n<!-- Add entries\n here -->\n\n## 2.3.0 - 2026-11-25\n";
+  assert.throws(() => prepare({ changelog: commentOnly }), /has no entries/);
 });
 
 test("an existing tag fails", () => {
