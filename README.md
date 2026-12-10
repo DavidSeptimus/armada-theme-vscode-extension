@@ -82,14 +82,15 @@ Both themes turn semantic highlighting on, so a language whose extension sends s
 |---|---|---|---|---|
 | Go | [Go](https://marketplace.visualstudio.com/items?itemName=golang.go) (`golang.go`), with gopls | `"gopls": { "ui.semanticTokens": true }` | Both | Both |
 | Kotlin | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) | None | Both | Unknown |
-| Java | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) and [Language Support for Java by Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.java) (`redhat.java`) | None for `JetBrains.intellij-server`; not checked for `redhat.java` | Both | Armada Dark |
-| TypeScript, JavaScript and their React variants | VS Code's built-in TypeScript support | None | Armada Light | Armada Light |
-| Python | [Pylance](https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance) (`ms-python.vscode-pylance`) | Not checked | Armada Light | Neither |
-| Rust | [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) (`rust-lang.rust-analyzer`), by its token names | Not checked | Armada Light | Neither |
+| Java | [Java and Kotlin by IntelliJ IDEA](https://marketplace.visualstudio.com/items?itemName=JetBrains.intellij-server) (`JetBrains.intellij-server`) and [Language Support for Java by Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.java) (`redhat.java`) | None | Both | Armada Dark |
+| TypeScript, JavaScript and their React variants | VS Code's built-in TypeScript support | None | Both | Both |
+| Python | [Pylance](https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance) (`ms-python.vscode-pylance`) | None | Both | Both |
+| Rust | [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) (`rust-lang.rust-analyzer`), by its token names | None | Both | Both |
+| JavaScript and TypeScript in HTML, Vue and Svelte files | VS Code's built-in HTML support, [Vue - Official](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (`Vue.volar`) and [Svelte for VS Code](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode) (`svelte.svelte-vscode`) | None | Armada Light | Armada Light |
 
 [Go by GoLand](https://marketplace.visualstudio.com/items?itemName=JetBrains.goland-server) (`JetBrains.goland-server`) sends no semantic tokens for Go files, so Go shows the grammar colors with it.
 
-Rules without a language apply to every language. Armada Light's cover types, functions, variables, parameters, properties, enum members, namespaces, labels, decorators and deprecated code. Armada Dark's cover only type parameters (light blue), decorators (green) and read-only variables (plain). VS Code colors any other token from the grammar scope it maps the token to.
+Rules without a language apply to every language. In both themes they cover types, type parameters, functions, variables, parameters, properties, enum members, namespaces, labels, decorators and deprecated code. VS Code colors any other token from the grammar scope it maps the token to.
 
 With gopls, turn off its `string` token to keep string escapes such as `\n` in their own color: `"gopls": { "ui.semanticTokens": true, "ui.semanticTokenTypes": { "string": false } }`.
 

@@ -586,27 +586,9 @@
 			}
 		},
 		{
-			"scope": "variable.parameter.function.language.special.self.python",
-			"settings": {
-				"foreground": "#090909"
-			}
-		},
-		{
-			"scope": "storage.modifier.lifetime.rust",
-			"settings": {
-				"foreground": "#14646E"
-			}
-		},
-		{
 			"scope": "support.function.std.rust",
 			"settings": {
 				"foreground": "#5511BF"
-			}
-		},
-		{
-			"scope": "entity.name.lifetime.rust",
-			"settings": {
-				"foreground": "#1749BD"
 			}
 		},
 		{
@@ -1436,7 +1418,10 @@
 			}
 		},
 		{
-			"scope": "entity.name.function.python",
+			"scope": [
+				"entity.name.function.python",
+				"meta.function.python > support.function.builtin.python"
+			],
 			"settings": {
 				"foreground": "#090909",
 				"fontStyle": "bold"
@@ -2813,6 +2798,174 @@
 			}
 		},
 		{
+			"name": "Python self and cls",
+			"scope": [
+				"variable.parameter.function.language.special.self.python",
+				"variable.parameter.function.language.special.cls.python",
+				"variable.language.special.cls.python"
+			],
+			"settings": {
+				"foreground": "#8C4F7F"
+			}
+		},
+		{
+			"name": "Python parameters and decorator arguments",
+			"scope": [
+				"variable.parameter.function.language.python",
+				"meta.function.decorator.python meta.function-call.arguments.python"
+			],
+			"settings": {
+				"foreground": "#090909"
+			}
+		},
+		{
+			"name": "Python built-in functions",
+			"scope": "support.function.builtin.python",
+			"settings": {
+				"foreground": "#14646E"
+			}
+		},
+		{
+			"name": "Python built-in decorators",
+			"scope": "meta.function.decorator.python support.type.python",
+			"settings": {
+				"foreground": "#616605"
+			}
+		},
+		{
+			"name": "Python built-in types in decorator arguments",
+			"scope": "meta.function.decorator.python meta.function-call.arguments.python support.type.python",
+			"settings": {
+				"foreground": "#14646E"
+			}
+		},
+		{
+			"name": "Rust macros",
+			"scope": [
+				"entity.name.function.macro.rust",
+				"entity.name.type.macro.rust"
+			],
+			"settings": {
+				"foreground": "#616605"
+			}
+		},
+		{
+			"name": "Rust macro_rules!",
+			"scope": "entity.name.function.macro.rules.rust",
+			"settings": {
+				"foreground": "#14646E"
+			}
+		},
+		{
+			"name": "Rust lifetimes",
+			"scope": [
+				"entity.name.type.lifetime.rust",
+				"punctuation.definition.lifetime.rust",
+				"storage.modifier.lifetime.rust",
+				"entity.name.lifetime.rust"
+			],
+			"settings": {
+				"foreground": "#616605"
+			}
+		},
+		{
+			"name": "Rust built-in types",
+			"scope": [
+				"storage.type.numeric.rust",
+				"storage.type.primitive.rust"
+			],
+			"settings": {
+				"foreground": "#1749BD"
+			}
+		},
+		{
+			"name": "Rust constants and statics",
+			"scope": "constant.other.caps.rust",
+			"settings": {
+				"foreground": "#090909"
+			}
+		},
+		{
+			"name": "Rust crates and modules",
+			"scope": "entity.name.namespace.rust",
+			"settings": {
+				"foreground": "#090909"
+			}
+		},
+		{
+			"name": "Rust Option and Result variants",
+			"scope": [
+				"entity.name.type.option.rust",
+				"entity.name.type.result.rust"
+			],
+			"settings": {
+				"foreground": "#A31D8D"
+			}
+		},
+		{
+			"name": "Rust self",
+			"scope": "variable.language.self.rust",
+			"settings": {
+				"foreground": "#8C4F7F"
+			}
+		},
+		{
+			"name": "Rust calls",
+			"scope": "meta.function.call.rust entity.name.function.rust",
+			"settings": {
+				"foreground": "#5511BF"
+			}
+		},
+		{
+			"name": "Rust function declarations",
+			"scope": "meta.function.definition.rust entity.name.function.rust",
+			"settings": {
+				"foreground": "#090909",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "Inherited classes",
+			"scope": [
+				"entity.other.inherited-class.ts",
+				"entity.other.inherited-class.tsx",
+				"entity.other.inherited-class.js",
+				"entity.other.inherited-class.java",
+				"entity.other.inherited-class.python"
+			],
+			"settings": {
+				"foreground": "#1749BD"
+			}
+		},
+		{
+			"name": "Python calls in class bases",
+			"scope": "meta.class.inheritance.python meta.function-call.python entity.other.inherited-class.python",
+			"settings": {
+				"foreground": "#5511BF"
+			}
+		},
+		{
+			"name": "JavaScript and TypeScript built-in properties",
+			"scope": [
+				"support.variable.property.ts",
+				"support.variable.property.tsx",
+				"support.variable.property.js"
+			],
+			"settings": {
+				"foreground": "#090909"
+			}
+		},
+		{
+			"name": "Go any and comparable",
+			"scope": [
+				"entity.name.type.any.go",
+				"entity.name.type.comparable.go"
+			],
+			"settings": {
+				"foreground": "#14646E"
+			}
+		},
+		{
 			"scope": "support.type.prelude.elm",
 			"settings": {
 				"foreground": "#14646E"
@@ -3925,6 +4078,21 @@
 			"bold": true,
 			"italic": false
 		},
+		"function.declaration:html": {
+			"foreground": "#5511BF",
+			"bold": true,
+			"italic": false
+		},
+		"function.declaration:vue": {
+			"foreground": "#5511BF",
+			"bold": true,
+			"italic": false
+		},
+		"function.declaration:svelte": {
+			"foreground": "#5511BF",
+			"bold": true,
+			"italic": false
+		},
 		"method.declaration:typescript": {
 			"foreground": "#5511BF",
 			"bold": false,
@@ -3941,6 +4109,21 @@
 			"italic": false
 		},
 		"method.declaration:javascriptreact": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": false
+		},
+		"method.declaration:html": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": false
+		},
+		"method.declaration:vue": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": false
+		},
+		"method.declaration:svelte": {
 			"foreground": "#5511BF",
 			"bold": false,
 			"italic": false
@@ -3965,6 +4148,21 @@
 			"bold": false,
 			"italic": true
 		},
+		"method.static:html": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": true
+		},
+		"method.static:vue": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": true
+		},
+		"method.static:svelte": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": true
+		},
 		"method.declaration.static:typescript": {
 			"foreground": "#5511BF",
 			"bold": false,
@@ -3981,6 +4179,21 @@
 			"italic": true
 		},
 		"method.declaration.static:javascriptreact": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": true
+		},
+		"method.declaration.static:html": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": true
+		},
+		"method.declaration.static:vue": {
+			"foreground": "#5511BF",
+			"bold": false,
+			"italic": true
+		},
+		"method.declaration.static:svelte": {
 			"foreground": "#5511BF",
 			"bold": false,
 			"italic": true
@@ -4005,6 +4218,21 @@
 			"bold": false,
 			"italic": false
 		},
+		"parameter:html": {
+			"foreground": "#616605",
+			"bold": false,
+			"italic": false
+		},
+		"parameter:vue": {
+			"foreground": "#616605",
+			"bold": false,
+			"italic": false
+		},
+		"parameter:svelte": {
+			"foreground": "#616605",
+			"bold": false,
+			"italic": false
+		},
 		"property:typescript": {
 			"foreground": "#090909",
 			"bold": false,
@@ -4021,6 +4249,21 @@
 			"italic": false
 		},
 		"property:javascriptreact": {
+			"foreground": "#090909",
+			"bold": false,
+			"italic": false
+		},
+		"property:html": {
+			"foreground": "#090909",
+			"bold": false,
+			"italic": false
+		},
+		"property:vue": {
+			"foreground": "#090909",
+			"bold": false,
+			"italic": false
+		},
+		"property:svelte": {
 			"foreground": "#090909",
 			"bold": false,
 			"italic": false
@@ -4045,6 +4288,21 @@
 			"bold": false,
 			"italic": false
 		},
+		"property.declaration:html": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": false
+		},
+		"property.declaration:vue": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": false
+		},
+		"property.declaration:svelte": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": false
+		},
 		"property.declaration.static:typescript": {
 			"foreground": "#A31D8D",
 			"bold": false,
@@ -4065,6 +4323,21 @@
 			"bold": false,
 			"italic": true
 		},
+		"property.declaration.static:html": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": true
+		},
+		"property.declaration.static:vue": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": true
+		},
+		"property.declaration.static:svelte": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": true
+		},
 		"enumMember:typescript": {
 			"foreground": "#A31D8D",
 			"bold": false,
@@ -4075,12 +4348,32 @@
 			"bold": false,
 			"italic": false
 		},
+		"enumMember:vue": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": false
+		},
+		"enumMember:svelte": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": false
+		},
 		"namespace:typescript": {
 			"foreground": "#1749BD",
 			"bold": false,
 			"italic": false
 		},
 		"namespace:typescriptreact": {
+			"foreground": "#1749BD",
+			"bold": false,
+			"italic": false
+		},
+		"namespace:vue": {
+			"foreground": "#1749BD",
+			"bold": false,
+			"italic": false
+		},
+		"namespace:svelte": {
 			"foreground": "#1749BD",
 			"bold": false,
 			"italic": false
@@ -4102,6 +4395,16 @@
 		},
 		"class.builtin:python": {
 			"foreground": "#14646E",
+			"bold": false,
+			"italic": false
+		},
+		"variable.builtin:python": {
+			"foreground": "#14646E",
+			"bold": false,
+			"italic": false
+		},
+		"parameter.keywordArgument:python": {
+			"foreground": "#664229",
 			"bold": false,
 			"italic": false
 		},
@@ -4252,6 +4555,21 @@
 		},
 		"enumMember:rust": {
 			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": false
+		},
+		"lifetime:rust": {
+			"foreground": "#616605",
+			"bold": false,
+			"italic": false
+		},
+		"constParameter:rust": {
+			"foreground": "#A31D8D",
+			"bold": false,
+			"italic": true
+		},
+		"selfTypeKeyword:rust": {
+			"foreground": "#14646E",
 			"bold": false,
 			"italic": false
 		}
