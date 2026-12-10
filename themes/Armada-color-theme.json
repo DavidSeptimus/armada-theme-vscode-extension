@@ -2269,7 +2269,8 @@
 			"name": "Python function declarations",
 			"scope": [
 				"entity.name.function.python",
-				"meta.function.python > support.function.magic.python"
+				"meta.function.python > support.function.magic.python",
+				"meta.function.python > support.function.builtin.python"
 			],
 			"settings": {
 				"foreground": "#FFFFFF",
@@ -3690,6 +3691,11 @@
 		},
 		"selfKeyword:rust": {
 			"foreground": "#CC7C8A",
+			"bold": false,
+			"italic": false
+		},
+		"selfTypeKeyword:rust": {
+			"foreground": "#82D2CE",
 			"bold": false,
 			"italic": false
 		},
