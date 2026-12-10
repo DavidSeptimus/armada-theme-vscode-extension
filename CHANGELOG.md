@@ -13,11 +13,6 @@
 - Armada Light's grammar gives most Python, Rust and Go code the colors of its semantic rules, and colors inherited classes blue in TypeScript, JavaScript, Java and Python. With semantic highlighting on, Python keyword arguments are brown and built-in names such as `__name__` teal, and Rust lifetimes are olive, const parameters pink and italic and `Self` teal (the grammar colors `Self` like `self`). JavaScript and TypeScript in HTML, Vue and Svelte files take the colors they have in their own files
 - In both themes, a Python method named like a built-in function, such as `def format`, is colored as a declaration with semantic highlighting off too
 - Armada Dark colors the `meta` of `import.meta` and the `target` of `new.target` violet in TypeScript and JavaScript, as a field. Armada Light keeps them pink
-
-## 2.3.1 - 2026-12-01
-
-### Changed
-
 - Armada Dark: code inside a string interpolation, such as Ruby `#{}`, PowerShell `$()`, shell `$()` and `${}`, Terraform `${}` and MDX `{}`, is plain text instead of the string color. The Ruby, Elixir, Terraform and MDX delimiters and a shell string's `${}` and `$()` are plain too
 - Armada Light: interpolation and embedded-code delimiters such as Ruby `#{}`, PowerShell `$()`, JSX `{}` and ERB `<% %>` are plain text instead of green, and so is the code inside an interpolation. In a double-quoted shell string the `$` of `${}` is teal, and shell backticks are violet. Ruby method calls are no longer bold. Go function calls other than built-ins and PHP function names are violet, and labels a language server marks are underlined
 

@@ -1,0 +1,404 @@
+# Releases the extension. Run it by hand on master: Actions > Release > Run workflow.
+#
+# A run has three jobs:
+#   prepare  Picks the next version from package.json and the bump input, renames CHANGELOG.md's
+#            "## [Unreleased]" heading to "## X.Y.Z - YYYY-MM-DD" (UTC date) and sets package.json's
+#            version (scripts/release-prepare.mjs). Stops if a store already has X.Y.Z. Packages
+#            armada-theme-X.Y.Z.vsix with vsce and checks that it holds the new package.json and
+#            CHANGELOG.md. Uploads the .vsix, the release notes (the section's body), package.json
+#            and CHANGELOG.md as the "release" artifact. A dry run, the default, stops here: it
+#            publishes, pushes and tags nothing, so it can run on any branch. A real release runs on
+#            master only.
+#   publish  Runs in the "release" environment. Checks that master hasn't moved since prepare
+#            checked it out and has no protection that would reject the release push, then
+#            publishes that .vsix to the VS Code Marketplace and to Open VSX by trusted publishing:
+#            each CLI trades a GitHub OIDC token for a short-lived store credential, so no store
+#            token is stored anywhere. A store that already lists X.Y.Z is skipped.
+#   release  Commits package.json and CHANGELOG.md as "Release vX.Y.Z" on the commit prepare used,
+#            pushes it to master together with the tag vX.Y.Z, and creates the GitHub release vX.Y.Z
+#            from the tag, with the notes and the .vsix.
+#
+# One-time setup. There are no secrets: both stores trust this workflow through a trusted
+# publishing policy, which names owner DavidSeptimus, repository armada-theme-vscode-extension,
+# workflow release.yml and environment release.
+#   VS Code Marketplace  https://marketplace.visualstudio.com/manage, open the DavidSeptimus
+#                        publisher, then Trusted Publishing > Create, with those four values.
+#   Open VSX             https://open-vsx.org, Settings > Trusted Publishers, namespace
+#                        DavidSeptimus, with the same four values.
+#   GitHub               The "release" environment exists already, with deployments allowed from the
+#                        master branch only. Keep it that way.
+# Neither store's policy names a branch, so the environment is what keeps a publish to master: only
+# a job running in "release" gets an OIDC token the policies accept, and GitHub only lets a run on
+# master into it. Don't set a VSCE_PAT or OVSX_PAT secret: ovsx publishes with a token in place of
+# trusted publishing whenever it finds one.
+#
+# Recovery. Nothing before the first store upload changes anything outside the run: fix the cause
+# and run the workflow again. After a store upload, use "Re-run failed jobs" on the same run where
+# possible. It keeps the run's inputs and the prepared .vsix, notes and files, so every store and the
+# GitHub release get the same package. "Re-run all jobs" packages again, so it stops once a store has
+# the version.
+#   - prepare fails, or master gained protection that would reject the release push: nothing was
+#     published. Fix, run again.
+#   - a store refuses the OIDC exchange (its trusted publishing policy is missing or doesn't match):
+#     neither CLI can test the exchange without publishing, so this shows up in that store's publish
+#     step. If it's the Marketplace, nothing was published; if it's Open VSX, the Marketplace may
+#     already have X.Y.Z. Either way, fix the policy and Re-run failed jobs: the rerun gets new OIDC
+#     tokens, skips a store that has X.Y.Z, and publishes to the other.
+#   - master moved between checkout and publishing: nothing was published. Run again; the new run
+#     prepares from the new master.
+#   - one store fails for another reason after the other published X.Y.Z: Re-run failed jobs. The store that has X.Y.Z
+#     skips itself and the other gets the same .vsix. If master has moved since, the rerun stops
+#     before publishing; finish with the version input.
+#   - the push fails after publishing: Re-run failed jobs. The release commit is made again on the
+#     same base and pushed. If master has moved since, the push is rejected; finish with the version
+#     input.
+#   - the GitHub release fails after the push: Re-run failed jobs. The tag is on origin, so the commit
+#     and push are skipped and the release is created. A release that exists without the .vsix gets
+#     it uploaded.
+#   - the run can no longer be rerun (after 30 days) or its artifact expired (after 90 days): finish
+#     with the version input.
+#
+# Finishing an already-published release: run with version X.Y.Z (bump is then ignored). The run
+# downloads the published X.Y.Z .vsix from Open VSX, or from the Marketplace if Open VSX doesn't have
+# it, and publishes that file to whichever store lacks it. If the tag vX.Y.Z isn't on origin, prepare
+# makes the release commit from the current master: it renames Unreleased to the X.Y.Z heading with
+# the published date, after checking that the section still holds exactly the published notes. It
+# then pushes the commit and tag and creates the GitHub release. If newer entries were merged into
+# Unreleased since, prepare stops before anything is published. Then make the release commit by hand
+# (the X.Y.Z section with the published notes, a new Unreleased section above it with the newer
+# entries, package.json at X.Y.Z), push it to master with the tag vX.Y.Z, and run with version X.Y.Z
+# again: with the tag on origin, the run only completes the stores and the GitHub release. A dry run
+# with the version input shows what would happen.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      dry_run:
+        description: "Dry run: package and upload the .vsix and notes as artifacts; publish and push nothing"
+        type: boolean
+        default: true
+      version:
+        description: "Recovery only: finish the release of this already-published X.Y.Z (bump is ignored)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# One real release at a time. A group holds one running and one pending run, and a newer pending run
+# replaces the older one, so dry runs get groups of their own and can't push out a queued release.
+concurrency:
+  group: ${{ inputs.dry_run && format('release-dry-run-{0}', github.ref) || 'release' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PUBLISHER: DavidSeptimus
+  EXTENSION: armada-theme
+  NODE_VERSION: 24.22.3
+  VSCE_VERSION: 4.1.1 # --oidc since 4.1.0
+  OVSX_VERSION: 1.4.0 # --trusted-publishing since 1.2.0
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      base_sha: ${{ steps.check.outputs.base_sha }}
+    steps:
+      # Fail before any work if a real release isn't on master
+      - name: Check the run
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          if [ -n "$VERSION_INPUT" ] && ! [[ "$VERSION_INPUT" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::version must be X.Y.Z, not '$VERSION_INPUT'"
+            exit 1
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            exit 0
+          fi
+          if [ "$GITHUB_REF" != "refs/heads/master" ]; then
+            echo "::error::A release runs on master only; this run is on $GITHUB_REF. Dry runs can run on any branch."
+            exit 1
+          fi
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Test the release script
+        run: npm test
+
+      # Normal release: bump the version, finalize the changelog and package
+      - name: Prepare and package
+        if: ${{ inputs.version == '' }}
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          RELEASE_DIR="$RUNNER_TEMP/release"
+          mkdir -p "$RELEASE_DIR"
+          VERSION="$(node scripts/release-prepare.mjs --bump "$BUMP" --notes-out "$RELEASE_DIR/notes.md")"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          # A store that has this version got it from an earlier run that didn't finish. Packaging
+          # again could put a different package under the same version, so finish that run instead.
+          # The answer is captured before the test, so a store that can't be asked fails the step.
+          for STORE in marketplace openvsx; do
+            HAS="$(scripts/release-store-has.sh "$STORE" "$VERSION")"
+            if [ "$HAS" = "yes" ]; then
+              echo "::error::$VERSION is already on $STORE, from a release that didn't finish. Use Re-run failed jobs on that run, or run with version $VERSION. See the recovery notes in .github/workflows/release.yml."
+              exit 1
+            fi
+          done
+          # No issue linking, so the packaged CHANGELOG.md stays byte for byte the one committed
+          npx --yes "@vscode/vsce@$VSCE_VERSION" package --no-dependencies --no-gitHubIssueLinking \
+            --out "$RELEASE_DIR/$EXTENSION-$VERSION.vsix"
+
+      # Finishing a published release: take its .vsix and notes from a store
+      - name: Fetch the published release
+        if: ${{ inputs.version != '' }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          RELEASE_DIR="$RUNNER_TEMP/release"
+          mkdir -p "$RELEASE_DIR"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          VSIX="$RELEASE_DIR/$EXTENSION-$VERSION.vsix"
+          ON_OPENVSX="$(scripts/release-store-has.sh openvsx "$VERSION")"
+          ON_MARKETPLACE="$(scripts/release-store-has.sh marketplace "$VERSION")"
+          if [ "$ON_OPENVSX" = "yes" ]; then
+            echo "Downloading $VERSION from Open VSX"
+            curl -fsSL -o "$VSIX" \
+              "https://open-vsx.org/api/$PUBLISHER/$EXTENSION/$VERSION/file/$PUBLISHER.$EXTENSION-$VERSION.vsix"
+          elif [ "$ON_MARKETPLACE" = "yes" ]; then
+            echo "Downloading $VERSION from the VS Code Marketplace"
+            curl -fsSL --compressed -o "$VSIX" \
+              "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/$PUBLISHER/vsextensions/$EXTENSION/$VERSION/vspackage"
+          else
+            echo "::error::$VERSION is on neither store. Run a normal release (empty version) instead."
+            exit 1
+          fi
+
+          unzip -p "$VSIX" extension/changelog.md > "$RUNNER_TEMP/published-CHANGELOG.md"
+          DATE="$(node scripts/release-prepare.mjs --extract "$VERSION" \
+            --changelog "$RUNNER_TEMP/published-CHANGELOG.md" --notes-out "$RELEASE_DIR/notes.md")"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]; then
+            echo "Tag v$VERSION is on origin; the release job will skip the release commit."
+          else
+            node scripts/release-prepare.mjs --version "$VERSION" --date "$DATE" \
+              --expect-notes "$RELEASE_DIR/notes.md" --notes-out "$RUNNER_TEMP/unreleased-notes.md"
+          fi
+
+      - name: Check the package
+        env:
+          RECOVERY: ${{ inputs.version != '' }}
+        run: |
+          VSIX="$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
+          unzip -l "$VSIX"
+          if unzip -Z1 "$VSIX" | grep -E '^extension/(\.github|\.vscode|scripts|node_modules)/'; then
+            echo "::error::The package holds files that .vscodeignore should keep out"
+            exit 1
+          fi
+          PACKAGED_VERSION="$(unzip -p "$VSIX" extension/package.json | jq -r .version)"
+          if [ "$PACKAGED_VERSION" != "$VERSION" ]; then
+            echo "::error::The package's package.json has version $PACKAGED_VERSION, not $VERSION"
+            exit 1
+          fi
+          unzip -p "$VSIX" extension/changelog.md > "$RUNNER_TEMP/packaged-CHANGELOG.md"
+          if ! grep -Eq "^## ${VERSION//./\\.} - [0-9]{4}-[0-9]{2}-[0-9]{2}\$" "$RUNNER_TEMP/packaged-CHANGELOG.md" \
+            || grep -q '^## \[Unreleased\]' "$RUNNER_TEMP/packaged-CHANGELOG.md"; then
+            echo "::error::The package's CHANGELOG.md isn't finalized for $VERSION"
+            exit 1
+          fi
+          if [ "$RECOVERY" != "true" ]; then
+            if ! unzip -p "$VSIX" extension/package.json | cmp - package.json; then
+              echo "::error::The package's package.json differs from the prepared one"
+              exit 1
+            fi
+            if ! cmp "$RUNNER_TEMP/packaged-CHANGELOG.md" CHANGELOG.md; then
+              diff "$RUNNER_TEMP/packaged-CHANGELOG.md" CHANGELOG.md || true
+              echo "::error::vsce changed CHANGELOG.md while packaging, most likely by rewriting a relative link. Use absolute links in CHANGELOG.md: the notes become the GitHub release's text, where relative links break too."
+              exit 1
+            fi
+          fi
+
+      - name: Record the release
+        id: check
+        run: |
+          cp package.json CHANGELOG.md "$RUNNER_TEMP/release/"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "base_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          {
+            echo "## v$VERSION"
+            echo
+            echo "Based on $(git rev-parse HEAD)."
+            echo
+            cat "$RUNNER_TEMP/release/notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
+          git diff --stat
+
+      - name: Upload the release artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    needs: prepare
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    # The stores' trusted publishing policies name this environment, which only master may use
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      # For scripts/release-store-has.sh
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.base_sha }}
+          persist-credentials: false
+
+      - name: Download the release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # The release job pushes straight to master after both stores have the package, so anything
+      # that would reject that push fails here instead, before publishing
+      - name: Check that master hasn't moved and takes a direct push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ needs.prepare.outputs.base_sha }}
+        run: |
+          MASTER="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)"
+          if [ "$MASTER" != "$BASE_SHA" ]; then
+            echo "::error::master moved from $BASE_SHA to $MASTER after this run checked it out; nothing was published. See the recovery notes in .github/workflows/release.yml."
+            exit 1
+          fi
+          # Classic protection's settings need an admin token to read, so any protection on master
+          # stops the run here rather than risk a rejected push after publishing
+          PROTECTED="$(gh api "repos/$GITHUB_REPOSITORY/branches/master" --jq .protected)"
+          if [ "$PROTECTED" != "false" ]; then
+            echo "::error::master has branch protection, which may reject the release commit pushed by github-actions[bot]; nothing was published. Remove it and run again."
+            exit 1
+          fi
+          BLOCKING_RULES="$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/master" \
+            --jq '[.[].type | select(IN("pull_request", "required_status_checks", "required_signatures", "required_deployments", "update"))] | join(", ")')"
+          if [ -n "$BLOCKING_RULES" ]; then
+            echo "::error::master has ruleset rules ($BLOCKING_RULES) that would reject the release commit pushed by github-actions[bot]; nothing was published. Lift them and run again."
+            exit 1
+          fi
+          # The tag goes out in the same push, so an active tag ruleset could reject it too
+          TAG_RULESETS="$(gh api "repos/$GITHUB_REPOSITORY/rulesets?includes_parents=true" \
+            --jq '[.[] | select(.target == "tag" and .enforcement == "active") | .name] | join(", ")')"
+          if [ -n "$TAG_RULESETS" ]; then
+            echo "::error::Active tag rulesets ($TAG_RULESETS) may reject the tag v$VERSION pushed by github-actions[bot]; nothing was published. Lift them or exempt the tag, and run again."
+            exit 1
+          fi
+
+      # Each store is skipped when it has the version already, so a rerun only publishes where the
+      # last attempt didn't. --skip-duplicate covers a store whose listing hasn't caught up yet.
+      # Each CLI requests its own GitHub OIDC token while it publishes and exchanges it right away.
+      # Nothing is fetched ahead of time or passed between steps, so every attempt, including Re-run
+      # failed jobs, gets fresh tokens, and the Marketplace's 15-minute credential starts just before
+      # its upload. Neither CLI can test the exchange without publishing; see the recovery notes.
+      - name: Publish to the VS Code Marketplace
+        run: |
+          HAS="$(scripts/release-store-has.sh marketplace "$VERSION")"
+          if [ "$HAS" = "yes" ]; then
+            echo "$VERSION is already on the VS Code Marketplace; skipping."
+            exit 0
+          fi
+          npx --yes "@vscode/vsce@$VSCE_VERSION" publish --oidc --skip-duplicate \
+            --packagePath "$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
+
+      - name: Publish to Open VSX
+        run: |
+          HAS="$(scripts/release-store-has.sh openvsx "$VERSION")"
+          if [ "$HAS" = "yes" ]; then
+            echo "$VERSION is already on Open VSX; skipping."
+            exit 0
+          fi
+          npx --yes "ovsx@$OVSX_VERSION" publish --trusted-publishing --skip-duplicate \
+            "$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
+
+  release:
+    needs: [prepare, publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: v${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.base_sha }}
+
+      - name: Download the release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+
+      # Skipped when the tag is on origin already: a rerun after the push, or a release finished by hand
+      - name: Commit and tag
+        run: |
+          REMOTE_TAG="$(git ls-remote --tags origin "refs/tags/$TAG")"
+          if [ -n "$REMOTE_TAG" ]; then
+            git fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+            TAGGED_VERSION="$(git show "$TAG:package.json" | jq -r .version)"
+            if [ "$TAGGED_VERSION" != "$VERSION" ]; then
+              echo "::error::Tag $TAG is on origin, but its package.json has version $TAGGED_VERSION"
+              exit 1
+            fi
+            echo "Tag $TAG is on origin already; skipping the release commit and push."
+            exit 0
+          fi
+          cp "$RUNNER_TEMP/release/package.json" "$RUNNER_TEMP/release/CHANGELOG.md" .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json CHANGELOG.md
+          git commit -m "Release $TAG"
+          git tag "$TAG"
+          git push --atomic origin HEAD:refs/heads/master "refs/tags/$TAG"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VSIX="$RUNNER_TEMP/release/$EXTENSION-$VERSION.vsix"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG exists; uploading the .vsix to it."
+            gh release upload "$TAG" "$VSIX" --clobber
+          else
+            gh release create "$TAG" "$VSIX" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/release/notes.md"
+          fi
