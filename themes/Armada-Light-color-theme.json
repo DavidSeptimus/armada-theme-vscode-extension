@@ -2956,6 +2956,20 @@
 			}
 		},
 		{
+			"name": "JavaScript and TypeScript meta properties",
+			"scope": [
+				"support.variable.property.importmeta.ts",
+				"support.variable.property.importmeta.tsx",
+				"support.variable.property.importmeta.js",
+				"support.variable.property.target.ts",
+				"support.variable.property.target.tsx",
+				"support.variable.property.target.js"
+			],
+			"settings": {
+				"foreground": "#A31D8D"
+			}
+		},
+		{
 			"name": "Go any and comparable",
 			"scope": [
 				"entity.name.type.any.go",

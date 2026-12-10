@@ -1163,6 +1163,20 @@
 			}
 		},
 		{
+			"name": "JavaScript and TypeScript meta properties",
+			"scope": [
+				"support.variable.property.importmeta.ts",
+				"support.variable.property.importmeta.tsx",
+				"support.variable.property.importmeta.js",
+				"support.variable.property.target.ts",
+				"support.variable.property.target.tsx",
+				"support.variable.property.target.js"
+			],
+			"settings": {
+				"foreground": "#AF9CFF"
+			}
+		},
+		{
 			"scope": "keyword.operator.arithmetic,keyword.operator.comparison,keyword.operator.decrement,keyword.operator.increment,keyword.operator.relational",
 			"settings": {
 				"foreground": "#E0E1E4"
