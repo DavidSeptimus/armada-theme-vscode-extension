@@ -9,9 +9,10 @@
 #            and CHANGELOG.md as the "release" artifact. A dry run, the default, stops here: it
 #            publishes, pushes and tags nothing, so it can run on any branch. A real release runs on
 #            master only.
-#   publish  Checks that both tokens can publish, checks that master hasn't moved since prepare
-#            checked it out, and publishes that .vsix to the VS Code Marketplace and to Open VSX. A
-#            store that already lists X.Y.Z is skipped.
+#   publish  Checks that both tokens can publish, and that master hasn't moved since prepare
+#            checked it out and has no protection that would reject the release push. Publishes
+#            that .vsix to the VS Code Marketplace and to Open VSX. A store that already lists X.Y.Z
+#            is skipped.
 #   release  Commits package.json and CHANGELOG.md as "Release vX.Y.Z" on the commit prepare used,
 #            pushes it to master together with the tag vX.Y.Z, and creates the GitHub release vX.Y.Z
 #            from the tag, with the notes and the .vsix.
@@ -29,7 +30,8 @@
 # possible. It keeps the run's inputs and the prepared .vsix, notes and files, so every store and the
 # GitHub release get the same package. "Re-run all jobs" packages again, so it stops once a store has
 # the version.
-#   - prepare fails, or a token is missing or can't publish: nothing was published. Fix, run again.
+#   - prepare fails, a token is missing or can't publish, or master gained protection that would
+#     reject the release push: nothing was published. Fix, run again.
 #   - master moved between checkout and publishing: nothing was published. Run again; the new run
 #     prepares from the new master.
 #   - one store fails after the other published X.Y.Z: Re-run failed jobs. The store that has X.Y.Z
@@ -150,8 +152,10 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           # A store that has this version got it from an earlier run that didn't finish. Packaging
           # again could put a different package under the same version, so finish that run instead.
+          # The answer is captured before the test, so a store that can't be asked fails the step.
           for STORE in marketplace openvsx; do
-            if [ "$(scripts/release-store-has.sh "$STORE" "$VERSION")" = "yes" ]; then
+            HAS="$(scripts/release-store-has.sh "$STORE" "$VERSION")"
+            if [ "$HAS" = "yes" ]; then
               echo "::error::$VERSION is already on $STORE, from a release that didn't finish. Use Re-run failed jobs on that run, or run with version $VERSION. See the recovery notes in .github/workflows/release.yml."
               exit 1
             fi
@@ -170,11 +174,13 @@ jobs:
           mkdir -p "$RELEASE_DIR"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           VSIX="$RELEASE_DIR/$EXTENSION-$VERSION.vsix"
-          if [ "$(scripts/release-store-has.sh openvsx "$VERSION")" = "yes" ]; then
+          ON_OPENVSX="$(scripts/release-store-has.sh openvsx "$VERSION")"
+          ON_MARKETPLACE="$(scripts/release-store-has.sh marketplace "$VERSION")"
+          if [ "$ON_OPENVSX" = "yes" ]; then
             echo "Downloading $VERSION from Open VSX"
             curl -fsSL -o "$VSIX" \
               "https://open-vsx.org/api/$PUBLISHER/$EXTENSION/$VERSION/file/$PUBLISHER.$EXTENSION-$VERSION.vsix"
-          elif [ "$(scripts/release-store-has.sh marketplace "$VERSION")" = "yes" ]; then
+          elif [ "$ON_MARKETPLACE" = "yes" ]; then
             echo "Downloading $VERSION from the VS Code Marketplace"
             curl -fsSL --compressed -o "$VSIX" \
               "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/$PUBLISHER/vsextensions/$EXTENSION/$VERSION/vspackage"
@@ -283,14 +289,23 @@ jobs:
           npx --yes "@vscode/vsce@$VSCE_VERSION" verify-pat "$PUBLISHER"
           npx --yes "ovsx@$OVSX_VERSION" verify-pat "$PUBLISHER"
 
-      - name: Check that master hasn't moved
+      # The release job pushes straight to master after both stores have the package, so anything
+      # that would reject that push fails here instead, before publishing
+      - name: Check that master hasn't moved and takes a direct push
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ needs.prepare.outputs.base_sha }}
         run: |
           MASTER="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)"
           if [ "$MASTER" != "$BASE_SHA" ]; then
-            echo "::error::master moved from $BASE_SHA to $MASTER after this run checked it out; nothing was published by this step. See the recovery notes in .github/workflows/release.yml."
+            echo "::error::master moved from $BASE_SHA to $MASTER after this run checked it out; nothing was published. See the recovery notes in .github/workflows/release.yml."
+            exit 1
+          fi
+          PROTECTED="$(gh api "repos/$GITHUB_REPOSITORY/branches/master" --jq .protected)"
+          BLOCKING_RULES="$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/master" \
+            --jq '[.[].type | select(IN("pull_request", "required_status_checks", "required_signatures", "required_deployments", "update"))] | join(", ")')"
+          if [ "$PROTECTED" != "false" ] || [ -n "$BLOCKING_RULES" ]; then
+            echo "::error::master has branch protection or rules ($BLOCKING_RULES) that would reject the release commit pushed by github-actions[bot]; nothing was published. Lift them, or let the release job's push through, and run again."
             exit 1
           fi
 
@@ -300,7 +315,8 @@ jobs:
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
-          if [ "$(scripts/release-store-has.sh marketplace "$VERSION")" = "yes" ]; then
+          HAS="$(scripts/release-store-has.sh marketplace "$VERSION")"
+          if [ "$HAS" = "yes" ]; then
             echo "$VERSION is already on the VS Code Marketplace; skipping."
             exit 0
           fi
@@ -311,7 +327,8 @@ jobs:
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
-          if [ "$(scripts/release-store-has.sh openvsx "$VERSION")" = "yes" ]; then
+          HAS="$(scripts/release-store-has.sh openvsx "$VERSION")"
+          if [ "$HAS" = "yes" ]; then
             echo "$VERSION is already on Open VSX; skipping."
             exit 0
           fi

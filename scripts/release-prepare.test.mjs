@@ -118,10 +118,10 @@ test("the last section's notes run to the end of the file", () => {
   assert.equal(result.changelog, "# Change Log\n\n## 1.0.0 - 2026-12-10\n\n### Fixed\n\n- Last\n\n\n");
 });
 
-test("CRLF line endings are read", () => {
+test("CRLF line endings are read and kept", () => {
   const result = finalizeChangelog(CHANGELOG.replaceAll("\n", "\r\n"), "2.3.2", "2026-12-10");
   assert.equal(result.notes, NOTES);
-  assert.equal(result.changelog, RELEASED);
+  assert.equal(result.changelog, RELEASED.replaceAll("\n", "\r\n"));
 });
 
 test("a missing Unreleased section fails", () => {

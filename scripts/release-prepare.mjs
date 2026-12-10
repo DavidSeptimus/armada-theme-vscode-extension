@@ -86,7 +86,9 @@ export function finalizeChangelog(changelog, version, date) {
     throw new ReleaseError(`CHANGELOG.md already has a section for ${version}`);
   }
   lines[section.start] = `## ${version} - ${date}`;
-  return { changelog: lines.join("\n"), notes: `${section.body}\n` };
+  // Only the heading line changes, so the file keeps its line endings
+  const eol = changelog.includes("\r\n") ? "\r\n" : "\n";
+  return { changelog: lines.join(eol), notes: `${section.body}\n` };
 }
 
 export function extractSection(changelog, version) {
