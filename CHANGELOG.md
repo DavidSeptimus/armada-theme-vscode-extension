@@ -1,5 +1,12 @@
 # Change Log
 
+## [Unreleased]
+
+### Changed
+
+- The border of editor widgets such as suggestions, hovers, Find and peek windows is darker, so they stand out from the editor: `#3E4147` in Armada Dark and `#C3C5C9` in Armada Light
+- Peek windows show the code on the editor's own background instead of a blue tint, as IntelliJ's Quick Definition does, and the widget border frames them. In Armada Dark, the selected result in a peek window is highlighted in translucent blue
+
 ## 2.4.0 - 2026-12-10
 
 ### Changed
