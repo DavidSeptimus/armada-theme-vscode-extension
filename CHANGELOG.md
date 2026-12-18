@@ -4,7 +4,8 @@
 
 ### Changed
 
-- The editor widget border is darker: `#3E4147` in Armada Dark and `#C3C5C9` in Armada Light. VS Code draws it on the resizable edge of the Find widget, around comment threads and the keybinding entry box, and in parts of the chat view. Suggestions and hovers keep their own border colors
+- The editor widget border stands out more from the editor: it is lighter in Armada Dark (`#3E4147`) and darker in Armada Light (`#C3C5C9`). VS Code draws it on the resizable edge of the Find widget, around comment threads and the keybinding entry box, and in parts of the chat view
+- Suggestions, hovers and peek windows share that gray frame, `#3E4147` in Armada Dark and `#C3C5C9` in Armada Light, so they stand out more too. Peek windows were framed in blue before
 - Peek windows show the code on the editor's own background instead of a blue tint, as IntelliJ's Quick Definition does. In Armada Dark, the selected result in a peek window is highlighted in translucent blue
 
 ## 2.4.0 - 2026-12-10
